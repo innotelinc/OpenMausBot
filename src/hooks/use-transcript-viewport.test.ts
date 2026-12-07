@@ -92,15 +92,17 @@ type Row = { id: string; role?: "user" | "bot" };
 const rows = (count: number, from = 0): Row[] => Array.from({ length: count }, (_, index) => ({ id: `m${from + index}` }));
 
 const ROW = 50;
+let heightOf = (_row: Row) => ROW;
 class Scroller {
   rows = 0;
+  content = 0;
   extra = 0;
   scrollTop = 0;
   clientHeight = 400;
   clientWidth = 400;
   calls: ScrollToOptions[] = [];
   get scrollHeight() {
-    return this.rows * ROW + this.extra;
+    return this.content + this.extra;
   }
   get bottom() {
     return Math.max(0, this.scrollHeight - this.clientHeight);
@@ -114,12 +116,16 @@ class Scroller {
   }
 }
 
-/** The mounted rows, each ROW tall, laid out from the scroller's top. */
+/** The mounted rows, each `heightOf` tall (ROW unless a test says otherwise), laid out from the scroller's top. */
 const transcriptOf = (shown: readonly Row[]) => ({
-  querySelectorAll: () => shown.map((row, index) => {
-    const top = index * ROW - scroller.scrollTop;
-    return { dataset: { mid: row.id }, getBoundingClientRect: () => ({ top, bottom: top + ROW, height: ROW }) };
-  }),
+  querySelectorAll: () => {
+    let below = 0;
+    return shown.map((row) => {
+      const top = below - scroller.scrollTop, height = heightOf(row);
+      below += height;
+      return { dataset: { mid: row.id }, getBoundingClientRect: () => ({ top, bottom: top + height, height }) };
+    });
+  },
 });
 
 type Props = Parameters<typeof useTranscriptViewport<Row>>[0];
@@ -129,6 +135,7 @@ let keyListeners: Set<(event: Partial<KeyboardEvent>) => void>;
 let observers: number;
 let resized: (() => void)[];
 let dispatched: unknown[];
+let intersections: ((entries: { isIntersecting: boolean }[]) => void)[];
 
 function mount(initial: Partial<Props> = {}) {
   let props: Props = { ownerId: "bot", threadId: "thread", messages: rows(10), pinOn: [false], ...initial };
@@ -140,7 +147,9 @@ function mount(initial: Partial<Props> = {}) {
   const commit = () => {
     result.scrollRef.current = scroller as unknown as HTMLDivElement;
     result.transcriptRef.current = transcriptOf(result.windowedMessages) as unknown as HTMLDivElement;
+    result.topSentinelRef.current = {} as HTMLDivElement;
     scroller.rows = result.windowedMessages.length;
+    scroller.content = result.windowedMessages.reduce((sum, row) => sum + heightOf(row), 0);
     scroller.scrollTop = Math.min(scroller.scrollTop, scroller.bottom);
   };
   const flushFrames = () => {
@@ -178,11 +187,13 @@ function unmount() {
 beforeEach(() => {
   react.runtime.slots = [];
   scroller = new Scroller();
+  heightOf = () => ROW;
   frames = [];
   keyListeners = new Set();
   observers = 0;
   resized = [];
   dispatched = [];
+  intersections = [];
   forgetTranscriptPositions();
   resetLiveReplies();
   store.state.focusMessage = null;
@@ -204,7 +215,9 @@ beforeEach(() => {
     disconnect() {}
   });
   vi.stubGlobal("IntersectionObserver", class {
-    constructor() {}
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      intersections.push(callback);
+    }
     observe() {}
     disconnect() {}
   });
@@ -510,6 +523,31 @@ describe("transcript viewport", () => {
     expect(view.current.laterCount).toBe(180 - TRANSCRIPT_WINDOW_STEP);
   });
 
+  it("keeps the reader's row in place when the rows let go above them leave the content shorter than where they were", () => {
+    heightOf = (row) => Number(row.id.slice(1)) < 1_000 ? 8 * ROW : ROW;
+    store.state.focusMessage = { threadId: "thread", messageId: "m1000", nonce: 1, consumed: false };
+    const view = mount({ messages: rows(3_000) });
+    const reading = () => {
+      const top = (view.current.transcriptRef.current as unknown as ReturnType<typeof transcriptOf>).querySelectorAll()
+        .find((row) => row.getBoundingClientRect().bottom > 0)!;
+      return { id: top.dataset.mid, offset: top.getBoundingClientRect().top };
+    };
+    const scrollTo = (top: number) => view.act(() => {
+      scroller.scrollTop = top;
+      view.current.scrollHandlers.onScroll();
+    });
+    while (view.current.windowedMessages.length < TRANSCRIPT_WINDOW_MAX) {
+      scrollTo(scroller.bottom - 2_000);
+      scrollTo(scroller.bottom - 100);
+    }
+    scrollTo(scroller.bottom - 2_000);
+    scroller.scrollTop = scroller.bottom - 500;
+    const before = reading();
+    view.act(() => view.current.scrollHandlers.onScroll());
+    expect(view.current.windowedMessages[0]?.id, "the step let tall rows go above the reader").toBe(`m${940 + TRANSCRIPT_WINDOW_STEP}`);
+    expect(reading()).toEqual(before);
+  });
+
   it("pages on past a search result as the reader scrolls down, and follows only from the newest row", () => {
     store.state.focusMessage = { threadId: "thread", messageId: "m10", nonce: 1, consumed: false };
     const view = mount({ messages: rows(300) });
@@ -699,6 +737,91 @@ describe("a long conversation read from its end to its start and back", () => {
     expect(view.current.windowedMessages).toHaveLength(120);
   });
 
+  it("keeps stepping up when the top sentinel reports between a step's commit and the observer's next subscription", () => {
+    const view = mount({ messages: rows(600) });
+    view.act(() => view.current.scrollHandlers.onWheel({ deltaY: -40 } as never));
+    const observedBeforeStep = intersections.at(-1)!;
+    scrollTo(view, 100);
+    expect(view.current.hiddenCount).toBe(480 - TRANSCRIPT_WINDOW_STEP);
+
+    view.act(() => observedBeforeStep([{ isIntersecting: true }]));
+    const afterReport = view.current.hiddenCount;
+    scrollTo(view, scroller.scrollTop + 100);
+    scrollTo(view, 50);
+    expect(view.current.hiddenCount).toBeLessThan(afterReport);
+  });
+
+  it("keeps the live tail mounted on a small upward scroll and follows a scrollbar return", () => {
+    heightOf = (row) => {
+      const index = Number(row.id.slice(1));
+      return index < 360 ? ROW : index < 580 ? 3 : 2;
+    };
+    const initial = rows(480);
+    initial[360] = { id: "m360", role: "user" };
+    const view = mount({ messages: initial });
+    const messages = [...initial, ...rows(120, 480)];
+    view.rerender({ messages });
+    expect(view.current.windowedMessages).toEqual(messages.slice(360));
+    expect(view.current.windowedMessages).toHaveLength(TRANSCRIPT_WINDOW_MAX);
+    expect(view.current.following).toBe(true);
+    expect(view.current.laterCount).toBe(0);
+    expect(scroller.scrollTop).toBe(300);
+
+    view.act(() => view.current.scrollHandlers.onWheel({ deltaY: -50 } as never));
+    view.act(() => {
+      scroller.scrollTop -= 50;
+      view.current.scrollHandlers.onScroll();
+    });
+    expect(view.current.following).toBe(false);
+    expect(view.current.windowedMessages.at(-1)?.id).toBe("m599");
+    expect(view.current.laterCount).toBe(0);
+    expect(scroller.scrollTop).toBe(250);
+
+    view.act(() => {
+      scroller.scrollTop = scroller.bottom;
+      view.current.scrollHandlers.onScroll();
+    });
+    expect(view.current.following).toBe(true);
+    expect(view.current.laterCount).toBe(0);
+    expect(view.current.windowedMessages.at(-1)?.id).toBe("m599");
+
+    view.rerender({ messages: [...messages, ...rows(1, 600)] });
+    expect(view.current.windowedMessages.at(-1)?.id).toBe("m600");
+    expect(scroller.scrollTop).toBe(scroller.bottom);
+  });
+
+  it("never lets go of a row on screen when rows that draw nothing make the whole window shorter than the view", () => {
+    // Turns of a question, 110 folded tool steps and a short answer; the newest answer is five views tall.
+    heightOf = (row) => {
+      const index = Number(row.id.slice(1));
+      return index === 599 ? 2_000 : index % 112 === 0 || index % 112 === 111 ? 50 : 0;
+    };
+    const view = mount({ messages: rows(600) });
+    view.act(() => view.current.scrollHandlers.onWheel({ deltaY: -40 } as never));
+    const onScreen = () => {
+      let below = 0;
+      return view.current.windowedMessages.filter((row) => {
+        const top = below;
+        below += heightOf(row);
+        return heightOf(row) > 0 && top < scroller.scrollTop + scroller.clientHeight && below > scroller.scrollTop;
+      }).map((row) => row.id);
+    };
+    /** Moves the view by `by` and checks the window step that follows keeps every row on screen at that moment. */
+    const wheel = (by: number) => {
+      scroller.scrollTop = Math.max(0, Math.min(scroller.bottom, scroller.scrollTop + by));
+      const shown = onScreen();
+      view.act(() => {
+        view.current.scrollHandlers.onWheel({ deltaY: by } as never);
+        view.current.scrollHandlers.onScroll();
+      });
+      expect(view.current.windowedMessages.map((row) => row.id)).toEqual(expect.arrayContaining(shown));
+    };
+    for (let step = 0; step < 200 && view.current.hiddenCount > 0; step++) wheel(-100);
+    expect(view.current.hiddenCount).toBe(0);
+    for (let step = 0; step < 200 && view.current.laterCount > 0; step++) wheel(100);
+    expect(view.current.laterCount).toBe(0);
+  });
+
   it("keeps a window of held pages bounded as older pages arrive from the server", () => {
     let held = rows(200, 2_800);
     const view = mount({ messages: held, hasMore: true });
@@ -795,8 +918,24 @@ describe("following a reply and coming back to a conversation", () => {
     expect(scroller.calls.at(-1)).toEqual({ top: scroller.scrollHeight });
 
     noteLiveReplyEvent({ eventId: "d1", provider: "claudeAgent", threadId: "thread", createdAt: "", turnId: "t", type: "content.delta", streamKind: "assistant_text", delta: "Streaming words " } as RuntimeEvent);
+    const from = scroller.scrollTop;
     grow();
-    expect(scroller.calls.at(-1)).toEqual({ top: scroller.scrollHeight, behavior: "smooth" });
+    expect(scroller.scrollTop, "the glide starts on the next frame").toBe(from);
+    const seen: number[] = [];
+    const start = performance.now();
+    for (let frame = 1; frame <= 60 && frames.length; frame++) {
+      const queued = frames;
+      frames = [];
+      for (const run of queued) run(start + frame * 16);
+      seen.push(scroller.scrollTop);
+      view.current.scrollHandlers.onScroll();
+    }
+    for (const run of frames.splice(0)) run(start + 61 * 16);
+    expect(frames, "the glide stops once it arrives").toEqual([]);
+    expect(seen.indexOf(scroller.bottom), "it took several frames").toBeGreaterThan(3);
+    expect(seen, "only ever down").toEqual([...seen].sort((a, b) => a - b));
+    expect(scroller.scrollTop).toBe(scroller.bottom);
+    expect(view.current.following, "its own scroll events do not let go of the end").toBe(true);
 
     readUpTo(view, 100);
     const calls = scroller.calls.length;
@@ -805,6 +944,32 @@ describe("following a reply and coming back to a conversation", () => {
     expect(scroller.calls.length - calls, "the reader scrolled up: growth leaves them where they are").toBe(0);
     expect(scroller.scrollTop).toBe(100);
   });
+
+  const takeovers: Array<[string, (view: ReturnType<typeof mount>) => void]> = [
+    ["a wheel or trackpad flick up", (view) => view.current.scrollHandlers.onWheel({ deltaY: -4 } as never)],
+    ["a scroll key", () => press("PageUp")],
+    ["a grab of the scrollbar", (view) => view.current.scrollHandlers.onPointerDown({ target: scroller, nativeEvent: { offsetX: 404 } } as never)],
+    ["a finger dragging down", (view) => {
+      view.current.scrollHandlers.onTouchStart({ touches: [{ clientY: 100 }] } as never);
+      view.current.scrollHandlers.onTouchMove({ touches: [{ clientY: 110 }] } as never);
+    }],
+  ];
+  for (const [input, takeOver] of takeovers) {
+    it(`stops gliding after a streaming reply on the instant of ${input}`, () => {
+      const view = mount({ messages: rows(20) });
+      noteLiveReplyEvent({ eventId: "d1", provider: "claudeAgent", threadId: "thread", createdAt: "", turnId: "t", type: "content.delta", streamKind: "assistant_text", delta: "Streaming words " } as RuntimeEvent);
+      scroller.extra += 120;
+      for (const callback of resized) callback();
+      const start = performance.now();
+      for (const run of frames.splice(0)) run(start + 16);
+      const at = scroller.scrollTop;
+      expect(at, "the glide had begun").toBeGreaterThan(scroller.bottom - 120);
+      view.act(() => takeOver(view));
+      for (let frame = 2; frame < 30; frame++) for (const run of frames.splice(0)) run(start + frame * 16);
+      expect(view.current.following).toBe(false);
+      expect(scroller.scrollTop, "no write after the reader took over").toBe(at);
+    });
+  }
 
   it("offers Jump to latest only a moment after the reader leaves the end, and hides it at once on return", () => {
     vi.useFakeTimers();
