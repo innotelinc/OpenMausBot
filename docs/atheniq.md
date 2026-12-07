@@ -102,7 +102,7 @@ The integration is only as durable as the three places it is configured:
   `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
   `systemctl restart atheniq-mcp` reapplies the definition.
 - **Images are pinned.** They are published to `registry.innotel.tech`:
-  `openmausbot:atheniq-20261207b`, `atheniq-institution:evo-20261207` and
+  `openmausbot:atheniq-20261207d`, `atheniq-institution:evo-20261207` and
   `atheniq-mcp:20261207`. The `openmausbot` Coolify app pulls the bot tag; the
   `atheniq` app runs `docker-compose.runtime.yml` from `atheniq-evo`, which names
   the institution tag. A Coolify redeploy therefore reproduces what is live
@@ -113,12 +113,11 @@ The integration is only as durable as the three places it is configured:
   The live image is now `atheniq-institution:evo-20261207`, built from
   `atheniq-evo` through its verify gate (165 tests, four pins recorded in
   `/health`). The earlier runtime snapshot remains as the rollback image.
-- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207b`
-  (`sha256:9244b96a63ccfeea59087be9e3b5a3facc188f80abb4ddc9a6d468a0047e22f4`)
-  is upstream v0.1.198 plus this branch, built from the fork's `Dockerfile` and
-  tagged with `SOURCE_COMMIT=84506f1ef`; it replaced `openmausbot:atheniq199`
-  (kept as the rollback) and is what `bot.innotel.site` answers from. The
-  Institution and Company screens render in pt-br and de in that build, and the
+- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207d`
+  (`sha256:ecc05aa9b77510a9af0267847187ee8d2c1ff6a51b329e998a52000dec1d34df`)
+  is upstream v0.1.198 plus this work, built from the fork's `Dockerfile` on
+  `main` (`c323a1500`) and tagged `SOURCE_COMMIT=c323a1500`; it replaced the
+  earlier `atheniq-20261207b` and is what `bot.innotel.site` answers from. The
   Company screen's Recent activity shows a time rather than `Invalid Date` (the
   bridge calls that field `createdAt`, and the row read `at`).
 
@@ -149,17 +148,24 @@ decision.
 
 ## What was checked on the live install
 
-- `bot.innotel.site` runs `openmausbot:atheniq-20261207b`
-  (`sha256:9244b96a63ccfeea59087be9e3b5a3facc188f80abb4ddc9a6d468a0047e22f4`),
-  the branch built on upstream v0.1.198. A paired browser read the Institution and
+- `bot.innotel.site` runs `openmausbot:atheniq-20261207d`
+  (`sha256:ecc05aa9b77510a9af0267847187ee8d2c1ff6a51b329e998a52000dec1d34df`),
+  `main` built on upstream v0.1.198. A paired browser read the Institution and
   Company screens there: the catalog line says 0 of 13 live and 13 missing from
   the LMS, the drift line says 100 only in the LMS, and the authority badge reads
   *Internal only*. The surfaces are English only, by the owner's decision: no
-  language pack carries these strings, and `src/locales/{pt-br,de}.json` were left
-  as upstream had them rather than gaining institution, company or sidebar copy.
+  language pack carries these strings, and `src/locales/{pt-br,de}.json` are left
+  as upstream has them rather than gaining institution, company or sidebar copy.
+  `grep Institui dist/assets/pt-br-*.js` in the image finds nothing, so a device
+  that asks for Portuguese cannot be served the screen in it.
 - That read found one defect and it is fixed: every row in the Company screen's
   **Recent activity** showed `Invalid Date`, because the bridge names that
   timestamp `createdAt` and the row read `at`. The rebuilt image shows the times.
+- The English-only build was read the same way, in a browser set to German with
+  `omb-language=pt-br` saved: the workspace (Inbox, Institution, Company) drew in
+  English, and Settings → General had no language row — only *Language and typing*'s
+  two Enter-key rows. The stored server language is `en` too, so an unset choice no
+  longer falls back to the browser.
 - `atheniq.institute` answers `evo-20261207` with its build stamp (165/165 tests,
   four pins), and `npm run check:live-stamp` in `atheniq-evo` compares that stamp
   with the tag the compose file pins.
