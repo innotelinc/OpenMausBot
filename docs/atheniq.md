@@ -101,11 +101,15 @@ The integration is only as durable as the three places it is configured:
   `atheniq-mcp.service`. Change it with
   `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
   `systemctl restart atheniq-mcp` reapplies the definition.
-- **openmausbot's image is local.** It is `openmausbot:atheniq198` on i2, not a
-  registry tag, so a Coolify redeploy that pulls
-  `ghcr.io/milind-soni/openmausbot:latest` would replace these screens with
-  upstream. Rebuild and swap it with `/root/openmaus-run198.sh` until the image
-  is published to a registry.
+- **Images are pinned.** They are published to `registry.innotel.tech`:
+  `openmausbot:atheniq199`, `atheniq-institution:reconcile-20261207` and
+  `atheniq-mcp:20261207`. The `openmausbot` Coolify app pulls the bot tag; the
+  `atheniq` app runs `docker-compose.runtime.yml` from `atheniq-evo`, which names
+  the institution tag. A Coolify redeploy therefore reproduces what is live
+  rather than rebuilding a branch or pulling upstream.
+- **Source.** `innotelinc/atheniq-runtime` holds the deployed institution and
+  atheniq-mcp sources, their tests and the compose/systemd files. `atheniq-evo`
+  remains the product repository and has a different institution lineage.
 
 ## Reconciling the catalog with the LMS
 
