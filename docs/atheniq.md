@@ -1,0 +1,142 @@
+# AthenIQ in OpenMaus
+
+OpenMaus shows the institute and lets staff run it: the public site at
+`atheniq.institute`, the catalog and the LMS at `atheniq.courses`, and
+admissions, students and registrations at `registrar.atheniq.institute`.
+
+It does that through **atheniq-mcp**, a small service that holds the institution
+service token. OpenMaus holds one bridge token and never the institution
+credential, so the renderer cannot leak what it never sees.
+
+```
+OpenMaus (bot.innotel.site)
+   │  ATHENIQ_MCP_URL + ATHENIQ_MCP_TOKEN
+   ▼
+atheniq-mcp  ──  ATHENIQ_ADMIN_TOKEN  ──►  institution service  (/api/admin/*)
+   │                                        atheniq.institute + registrar
+   └──────────  OPENEDX_URL  ─────────────►  atheniq.courses (Open edX public catalog)
+   └──────────  OPENCO_MCP_TOKEN  ────────►  OpenCompany (design brief → web design team)
+```
+
+## Configuration
+
+On the institution service (the AthenIQ container):
+
+| Variable | Purpose |
+| --- | --- |
+| `ATHENIQ_ADMIN_TOKEN` | Enables `/api/admin/*`. At least 24 characters. Unset hides the API entirely (404). |
+
+On atheniq-mcp:
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | Default `8811`. |
+| `ATHENIQ_MCP_TOKEN` | The bearer token OpenMaus and MCP clients present. Unset means loopback only. |
+| `ATHENIQ_ADMIN_URL` | The institution service, e.g. `https://registrar.atheniq.institute`. |
+| `ATHENIQ_ADMIN_TOKEN` | The same value set on the institution service. |
+| `OPENEDX_URL` | `https://atheniq.courses`. Optional; the LMS tools explain when absent. Read-only: Open edX has no REST authoring endpoint, so the three `atheniq_lms_*` authoring tools name Studio instead of faking a write. |
+| `OPENCO_MCP_URL`, `OPENCO_MCP_TOKEN` | Optional. Enables "brief the design team". |
+| `ATHENIQ_DESIGN_DEPARTMENT` | Department name to brief, default `Web Design`. |
+| `ATHENIQ_SITE_URL`, `ATHENIQ_COURSES_URL`, `ATHENIQ_REGISTRAR_URL` | Links shown in the screen. |
+
+On the OpenMaus server:
+
+| Variable | Purpose |
+| --- | --- |
+| `ATHENIQ_MCP_URL` | `http://<atheniq-mcp>:8811` (a `/mcp` suffix is accepted). |
+| `ATHENIQ_MCP_TOKEN` | The bearer token. |
+| `ATHENIQ_CONSOLE_URL` | Optional "open registrar" link; falls back to `ATHENIQ_REGISTRAR_URL`. |
+
+## What staff can do from OpenMaus
+
+Sidebar → **Institution**. Owner/admin only; a guest session never sees it.
+
+- **Website** — the announcement bar, the home hero, its note and the admissions
+  contact. Saved to the institution's `site.json` and rendered on the next
+  request. Empty fields restore the published copy.
+- **Courses** — create a catalog course, publish, archive or remove it, and check
+  the catalog against the courses atheniq.courses actually serves.
+- **Admissions** — read the queue, admit or decline. Admitting issues the student
+  number, portal account and `@atheniq.institute` mailbox; the temporary password
+  is shown once, in this screen, and never stored.
+- **Students** — the roster with enrollments, register a student in a course,
+  complete a registration with a grade, and reset access.
+- **Overview → Public site work** — writes one task for the web design team in
+  OpenCompany (department `Web Design`, or the closest design-titled employee)
+  with the pages and the acceptance test.
+
+## MCP
+
+atheniq-mcp speaks MCP over HTTP at `POST /mcp` and offers 20 tools
+(`atheniq_snapshot`, `atheniq_site_update`, `atheniq_course_*`,
+`atheniq_application_decide`, `atheniq_student_*`, `atheniq_lms_*`,
+`atheniq_design_brief`). Add it to any MCP client:
+
+```json
+{
+  "mcpServers": {
+    "atheniq": {
+      "type": "http",
+      "url": "http://127.0.0.1:8811/mcp",
+      "headers": { "Authorization": "Bearer $ATHENIQ_MCP_TOKEN" }
+    }
+  }
+}
+```
+
+The REST surface mirrors the tools for screens: `GET /atheniq` (one snapshot) and
+`POST /atheniq/action` (an allow-listed action). Both require the bearer token.
+
+## Deploying it durably
+
+The integration is only as durable as the three places it is configured:
+
+- **Coolify apps.** `openmausbot` carries `ATHENIQ_MCP_URL`, `ATHENIQ_MCP_TOKEN`,
+  `OPENCO_MCP_URL` and `OPENCO_MCP_TOKEN`; the `atheniq` (institution) app carries
+  `ATHENIQ_ADMIN_TOKEN` and `LMS_BASE_URL`. They are stored on the app records, so
+  a Coolify redeploy regenerates them rather than dropping them.
+- **atheniq-mcp is not a Coolify resource.** It is defined once in
+  `/opt/atheniq/deploy/atheniq-mcp.compose.yml`, reads its secrets from
+  `/etc/atheniq/atheniq-mcp.env` (root, mode 0640), and is started on boot by
+  `atheniq-mcp.service`. Change it with
+  `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
+  `systemctl restart atheniq-mcp` reapplies the definition.
+- **openmausbot's image is local.** It is `openmausbot:atheniq198` on i2, not a
+  registry tag, so a Coolify redeploy that pulls
+  `ghcr.io/milind-soni/openmausbot:latest` would replace these screens with
+  upstream. Rebuild and swap it with `/root/openmaus-run198.sh` until the image
+  is published to a registry.
+
+## Reconciling the catalog with the LMS
+
+The registrar's catalog is the record of record; `atheniq.courses` is what is
+being taught. They need not match, but each difference has to be *decided*, or
+the courses page raises the same warning forever.
+
+`POST /api/admin/courses/decisions` takes a patch — send `pending`, `external`,
+both, or one at a time — and persists it in `catalog.json`:
+
+```json
+{ "pending": ["AI101"], "external": ["ACCT201"], "by": "registrar@atheniq.institute" }
+```
+
+- `pending` — catalog codes deliberately not built at the LMS yet (planned in
+  Studio). They leave `unexplained`.
+- `external` — LMS codes deliberately outside this catalog. They leave
+  `unexpected` and are listed as `excluded`.
+
+`GET /api/admin/snapshot` therefore returns `sync.unexplained` and
+`sync.unexpected` as the only differences that still need someone's attention.
+The registrar's **Courses** page offers the same two decisions as buttons.
+On 2026-12-07 the live picture was decided as 13 catalog courses awaiting Studio
+and 100 LMS courses outside the catalog; nothing is imported or deleted by that
+decision.
+
+## Boundaries
+
+- OpenMaus does not store the registrar password or the Open edX session; the LMS
+  is read through its public catalog endpoint only.
+- The screen allowlist in `server/routes/atheniq.ts` is the only set of actions a
+  browser session can request; atheniq-mcp repeats the check.
+- The entity that decides an admission, a seat and a grade is the institution
+  service. This integration adds a surface, not a second authority.
