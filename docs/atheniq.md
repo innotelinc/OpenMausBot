@@ -102,7 +102,7 @@ The integration is only as durable as the three places it is configured:
   `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
   `systemctl restart atheniq-mcp` reapplies the definition.
 - **Images are pinned.** They are published to `registry.innotel.tech`:
-  `openmausbot:atheniq-20261207`, `atheniq-institution:evo-20261207` and
+  `openmausbot:atheniq-20261207b`, `atheniq-institution:evo-20261207` and
   `atheniq-mcp:20261207`. The `openmausbot` Coolify app pulls the bot tag; the
   `atheniq` app runs `docker-compose.runtime.yml` from `atheniq-evo`, which names
   the institution tag. A Coolify redeploy therefore reproduces what is live
@@ -113,12 +113,14 @@ The integration is only as durable as the three places it is configured:
   The live image is now `atheniq-institution:evo-20261207`, built from
   `atheniq-evo` through its verify gate (165 tests, four pins recorded in
   `/health`). The earlier runtime snapshot remains as the rollback image.
-- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207`
-  (`sha256:15a65aa49e7ed5dba05213fff7fbbbad432d56377a101bf6bdd73fd84933a26b`)
+- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207b`
+  (`sha256:9244b96a63ccfeea59087be9e3b5a3facc188f80abb4ddc9a6d468a0047e22f4`)
   is upstream v0.1.198 plus this branch, built from the fork's `Dockerfile` and
-  tagged with `SOURCE_COMMIT=9507279bc`; it replaced `openmausbot:atheniq199`
+  tagged with `SOURCE_COMMIT=84506f1ef`; it replaced `openmausbot:atheniq199`
   (kept as the rollback) and is what `bot.innotel.site` answers from. The
-  Institution and Company screens render in pt-br and de in that build.
+  Institution and Company screens render in pt-br and de in that build, and the
+  Company screen's Recent activity shows a time rather than `Invalid Date` (the
+  bridge calls that field `createdAt`, and the row read `at`).
 
 ## Reconciling the catalog with the LMS
 
