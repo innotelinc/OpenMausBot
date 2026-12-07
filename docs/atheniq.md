@@ -152,12 +152,11 @@ decision.
 - `bot.innotel.site` runs `openmausbot:atheniq-20261207b`
   (`sha256:9244b96a63ccfeea59087be9e3b5a3facc188f80abb4ddc9a6d468a0047e22f4`),
   the branch built on upstream v0.1.198. A paired browser read the Institution and
-  Company screens in pt-br and de: every label inside both screens is translated,
-  the catalog line says 0 of 13 live and 13 missing from the LMS, and the
-  authority badge reads *Somente interno* / *Nur intern*. The German sidebar
-  header still said *Recent conversations* on that image; the 102 missing
-  `sidebar.*` strings are translated in this branch and reach the host with the
-  next bot image.
+  Company screens there: the catalog line says 0 of 13 live and 13 missing from
+  the LMS, the drift line says 100 only in the LMS, and the authority badge reads
+  *Internal only*. The surfaces are English only, by the owner's decision: no
+  language pack carries these strings, and `src/locales/{pt-br,de}.json` were left
+  as upstream had them rather than gaining institution, company or sidebar copy.
 - That read found one defect and it is fixed: every row in the Company screen's
   **Recent activity** showed `Invalid Date`, because the bridge names that
   timestamp `createdAt` and the row read `at`. The rebuilt image shows the times.
