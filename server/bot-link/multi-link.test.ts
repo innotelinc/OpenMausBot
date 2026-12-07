@@ -276,7 +276,10 @@ describe("one place holds several links", () => {
     await computer.handOff("writer", call(["Builder"], "Build the page"));
     await server.handOff("builder", call(["Analyst"], "Count the orders"));
     await until(() => computer.results.length === 1 && server.results.length === 1, "both results are back");
-    expect(server.runs[0]).toEqual({ botId: "builder", text: "Build the page" });
+    // The server runs its own turn ("Sort it out") beside the work that crossed to it, and the two land in
+    // whichever order its ticks happen to run them in: the pair is the assertion, not which arrived first.
+    await until(() => server.runs.length === 2, "the server ran both its own turn and the crossed work");
+    expect(server.runs.map((run) => [run.botId, run.text]).sort()).toEqual([["builder", "Build the page"], ["builder", "Sort it out"]]);
     expect(cloud.runs).toEqual([{ botId: "analyst", text: "Count the orders" }]);
     expect(computer.runs.map((run) => run.botId)).not.toContain("analyst");
 

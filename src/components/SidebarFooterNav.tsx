@@ -1,4 +1,4 @@
-import { AppWindow, FolderOpen, FolderTree, Globe, Puzzle, Rocket, UsersRound, Zap } from "lucide-react";
+import { AppWindow, Building2, FolderOpen, FolderTree, Globe, GraduationCap, Puzzle, Rocket, UsersRound, Zap } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 
 import { useAppTriggers } from "@/lib/app-triggers";
@@ -139,6 +139,24 @@ export function SidebarFooterNav({
     icon={(active) => <Zap size={iconSize} className={tone(active)} />}
     onClick={() => dispatch({ type: "showRoutines", view: "list" })}
   />;
+  const companyRow = <NavRow
+    id="company"
+    label={t("sidebar.nav.company")}
+    iconsOnly={iconsOnly || toolbar}
+    rail={rail}
+    active={activeView === "company"}
+    icon={(active) => <Building2 size={iconSize} className={tone(active)} />}
+    onClick={() => dispatch({ type: "showCompany" })}
+  />;
+  const atheniqRow = <NavRow
+    id="atheniq"
+    label={t("sidebar.nav.atheniq")}
+    iconsOnly={iconsOnly || toolbar}
+    rail={rail}
+    active={activeView === "atheniq"}
+    icon={(active) => <GraduationCap size={iconSize} className={tone(active)} />}
+    onClick={() => dispatch({ type: "showAtheniq" })}
+  />;
   const filesRow = useCloudFilesReady() && <NavRow
     id="files"
     label={t("sidebar.nav.files")}
@@ -164,6 +182,8 @@ export function SidebarFooterNav({
   const rows = (
     <>
       {automationsRow}
+      {companyRow}
+      {atheniqRow}
       {appsRow}
       {(advanced || iconsOnly) && (
         <NavRow
