@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLanguageChoice } from "@/lib/language-preference";
+import { ENGLISH_ONLY } from "@/lib/english-only";
 import { composerKey, duePing, dueTyping, openTarget, presenceBody, shownLanguage } from "@/lib/presence-client";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { existingThreadTarget } from "@/lib/thread-target";
@@ -26,7 +27,9 @@ export function usePresence(state: AppState, dispatch: (action: Action) => void)
   const showThreads = useShowThreads();
   const lastPing = useRef<number | null>(null);
   const lastTyping = useRef<{ threadId: string; at: number } | null>(null);
-  const language = shownLanguage(state.config?.language, useLanguageChoice());
+  const choice = useLanguageChoice();
+  // English only on this install: the server is told the language the page actually draws in.
+  const language = shownLanguage(state.config?.language, ENGLISH_ONLY ? "en" : choice);
   const latest = useRef({ state, dispatch, showThreads, language });
   latest.current = { state, dispatch, showThreads, language };
   const sentLanguage = useRef(language);
