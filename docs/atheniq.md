@@ -109,7 +109,9 @@ The integration is only as durable as the three places it is configured:
   rather than rebuilding a branch or pulling upstream.
 - **Source.** `innotelinc/atheniq-runtime` holds the deployed institution and
   atheniq-mcp sources, their tests and the compose/systemd files. `atheniq-evo`
-  remains the product repository and has a different institution lineage.
+  now carries the same admin API, site settings and catalog decision (90 tests),
+  so the features have converged; the live image is still the runtime snapshot
+  until a build from `atheniq-evo` is verified and cut over.
 
 ## Reconciling the catalog with the LMS
 
