@@ -102,7 +102,7 @@ The integration is only as durable as the three places it is configured:
   `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
   `systemctl restart atheniq-mcp` reapplies the definition.
 - **Images are pinned.** They are published to `registry.innotel.tech`:
-  `openmausbot:atheniq-20261207d`, `atheniq-institution:evo-20261207` and
+  `openmausbot:atheniq-20261207e`, `atheniq-institution:evo-20261207` and
   `atheniq-mcp:20261207`. The `openmausbot` Coolify app pulls the bot tag; the
   `atheniq` app runs `docker-compose.runtime.yml` from `atheniq-evo`, which names
   the institution tag. A Coolify redeploy therefore reproduces what is live
@@ -113,11 +113,14 @@ The integration is only as durable as the three places it is configured:
   The live image is now `atheniq-institution:evo-20261207`, built from
   `atheniq-evo` through its verify gate (165 tests, four pins recorded in
   `/health`). The earlier runtime snapshot remains as the rollback image.
-- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207d`
-  (`sha256:ecc05aa9b77510a9af0267847187ee8d2c1ff6a51b329e998a52000dec1d34df`)
+- **The bot image was rebuilt too.** `openmausbot:atheniq-20261207e`
+  (`sha256:9cf0092e6461202f271fb97f0c511034541f3585f0aac0f42b8c2d7ce41626c2`)
   is upstream v0.1.198 plus this work, built from the fork's `Dockerfile` on
-  `main` (`c323a1500`) and tagged `SOURCE_COMMIT=c323a1500`; it replaced the
-  earlier `atheniq-20261207b` and is what `bot.innotel.site` answers from. The
+  `main` (`afded62fb`) and tagged `SOURCE_COMMIT=afded62fb`; it replaced the
+  earlier `atheniq-20261207b` and is what `bot.innotel.site` answers from. Its
+  stopped predecessor is kept as `2yy0lwjfzhiiqvoehngl3tgy-prev-20261207h`; the
+  older `prev-*` containers were removed, so a rollback is one `docker run`
+  away from that one image. The
   Company screen's Recent activity shows a time rather than `Invalid Date` (the
   bridge calls that field `createdAt`, and the row read `at`).
 
@@ -148,8 +151,8 @@ decision.
 
 ## What was checked on the live install
 
-- `bot.innotel.site` runs `openmausbot:atheniq-20261207d`
-  (`sha256:ecc05aa9b77510a9af0267847187ee8d2c1ff6a51b329e998a52000dec1d34df`),
+- `bot.innotel.site` runs `openmausbot:atheniq-20261207e`
+  (`sha256:9cf0092e6461202f271fb97f0c511034541f3585f0aac0f42b8c2d7ce41626c2`),
   `main` built on upstream v0.1.198. A paired browser read the Institution and
   Company screens there: the catalog line says 0 of 13 live and 13 missing from
   the LMS, the drift line says 100 only in the LMS, and the authority badge reads
