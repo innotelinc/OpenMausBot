@@ -102,16 +102,17 @@ The integration is only as durable as the three places it is configured:
   `docker compose -f /opt/atheniq/deploy/atheniq-mcp.compose.yml up -d --build`;
   `systemctl restart atheniq-mcp` reapplies the definition.
 - **Images are pinned.** They are published to `registry.innotel.tech`:
-  `openmausbot:atheniq199`, `atheniq-institution:reconcile-20261207` and
+  `openmausbot:atheniq199`, `atheniq-institution:evo-20261207` and
   `atheniq-mcp:20261207`. The `openmausbot` Coolify app pulls the bot tag; the
   `atheniq` app runs `docker-compose.runtime.yml` from `atheniq-evo`, which names
   the institution tag. A Coolify redeploy therefore reproduces what is live
   rather than rebuilding a branch or pulling upstream.
 - **Source.** `innotelinc/atheniq-runtime` holds the deployed institution and
   atheniq-mcp sources, their tests and the compose/systemd files. `atheniq-evo`
-  now carries the same admin API, site settings and catalog decision (90 tests),
-  so the features have converged; the live image is still the runtime snapshot
-  until a build from `atheniq-evo` is verified and cut over.
+  carries the same admin API, site settings and catalog decision (90 tests).
+  The live image is now `atheniq-institution:evo-20261207`, built from
+  `atheniq-evo` through its verify gate (165 tests, four pins recorded in
+  `/health`). The earlier runtime snapshot remains as the rollback image.
 
 ## Reconciling the catalog with the LMS
 
