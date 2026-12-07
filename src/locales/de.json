@@ -5240,7 +5240,7 @@
   "company.notConfigured": "OpenCompany ist nicht verbunden",
   "company.notConfiguredHint": "Richte den OpenMaus-Server auf die OpenCompany-Bridge (openco-mcp) aus und starte ihn neu. Die Bridge hält die Zugangsdaten des Unternehmens; OpenMaus speichert sie nie.",
   "company.authority.observe": "Nur lesen",
-  "company.authority.internal": "Eigener Arbeitsbereich",
+  "company.authority.internal": "Nur intern",
   "company.authority.external": "Darf ausgeben",
   "company.metric.employees": "Mitarbeitende",
   "company.metric.working": "In Arbeit",

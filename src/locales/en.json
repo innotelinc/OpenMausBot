@@ -13554,7 +13554,7 @@
   "company.notConfigured": "OpenCompany is not connected",
   "company.notConfiguredHint": "Point the OpenMaus server at the OpenCompany bridge (openco-mcp) and restart it. The bridge holds the company credential; OpenMaus never stores it.",
   "company.authority.observe": "Read-only",
-  "company.authority.internal": "Own workspace",
+  "company.authority.internal": "Internal only",
   "company.authority.external": "Can spend",
   "company.metric.employees": "Employees",
   "company.metric.working": "Working",

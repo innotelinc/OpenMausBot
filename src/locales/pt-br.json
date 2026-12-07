@@ -13554,7 +13554,7 @@
   "company.notConfigured": "A OpenCompany não está conectada",
   "company.notConfiguredHint": "Aponte o servidor do OpenMaus para a ponte da OpenCompany (openco-mcp) e reinicie-o. A ponte guarda a credencial da empresa; o OpenMaus nunca a armazena.",
   "company.authority.observe": "Somente leitura",
-  "company.authority.internal": "Próprio espaço de trabalho",
+  "company.authority.internal": "Somente interno",
   "company.authority.external": "Pode gastar",
   "company.metric.employees": "Funcionários",
   "company.metric.working": "Trabalhando",
