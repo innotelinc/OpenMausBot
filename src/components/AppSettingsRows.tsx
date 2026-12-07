@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type ConfigStatus } from "@/state/store";
 import { builtInBrowserEnabled, showToolCallsEnabled, skillAuthoringEnabled } from "@/lib/feature-flags";
+import { ENGLISH_ONLY } from "@/lib/english-only";
 import { localeChoices } from "@/locales";
 import { activeLocale, activePackComplete, t } from "@/lib/i18n";
 import { withTourReset } from "@/lib/guided-tour";
@@ -215,7 +216,10 @@ export function ReplayTourRow() {
 
 export function LanguageRow({ simple = false }: { simple?: boolean }) {
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields);
-  const current = effectiveLanguage(useLanguageChoice(), state.config?.language);
+  const choice = useLanguageChoice();
+  // This install is English only: there is nothing to pick, so the row is not drawn at all.
+  if (ENGLISH_ONLY) return null;
+  const current = effectiveLanguage(choice, state.config?.language);
 
   return (
     <SettingRow

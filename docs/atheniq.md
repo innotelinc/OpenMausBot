@@ -166,6 +166,10 @@ decision.
 
 ## Boundaries
 
+- This install is English only. `src/lib/english-only.ts` (`ENGLISH_ONLY = true`, the same shape as
+  `simple-only.ts`) removes the language row from Settings, and the stored server language is `en`, so
+  the Institution and Company screens are never drawn from another pack.
+
 - OpenMaus does not store the registrar password or the Open edX session; the LMS
   is read through its public catalog endpoint only.
 - The screen allowlist in `server/routes/atheniq.ts` is the only set of actions a
