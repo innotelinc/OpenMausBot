@@ -453,7 +453,7 @@ export function OpenCompanyPage() {
                   <ul className="space-y-1.5">
                     {activity.map((row) => (
                       <li key={row.id} className="flex items-baseline gap-2 text-[12px]">
-                        <span className="w-16 shrink-0 text-ink-tertiary">{new Date(row.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                        <span className="w-16 shrink-0 text-ink-tertiary">{new Date(row.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
                         <span className="min-w-0 flex-1 truncate text-ink-secondary">{row.summary}</span>
                       </li>
                     ))}

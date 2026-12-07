@@ -71,7 +71,8 @@ export interface CompanyActivityRow {
   summary: string;
   actorType?: string;
   actorId?: string | null;
-  at: string;
+  /** The bridge's own field name (it calls the timestamp `createdAt`): a row read as `at` renders Invalid Date. */
+  createdAt: string;
 }
 
 export interface CompanyLive {
