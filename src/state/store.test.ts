@@ -3385,6 +3385,13 @@ describe("notifications feed", () => {
     expect(reducer(open, { type: "showRoutines" }).notificationsOpen).toBe(false);
   });
 
+  it("opens the institution and the company as full views, closing the feed like any other", () => {
+    const open = reducer(initialState, { type: "toggleNotifications", open: true });
+    const atheniq = reducer(open, { type: "showAtheniq" });
+    expect(atheniq).toMatchObject({ activeView: "atheniq", notificationsOpen: false, settingsOpen: false });
+    expect(reducer(atheniq, { type: "showCompany" })).toMatchObject({ activeView: "company", notificationsOpen: false });
+  });
+
   it("marks one or all read without touching the rest", () => {
     let state = reducer(initialState, {
       type: "notificationsHydrated",
