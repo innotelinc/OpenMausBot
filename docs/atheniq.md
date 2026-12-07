@@ -163,7 +163,7 @@ decision.
   timestamp `createdAt` and the row read `at`. The rebuilt image shows the times.
 - The English-only build was read the same way, in a browser set to German with
   `omb-language=pt-br` saved: the workspace (Inbox, Institution, Company) drew in
-  English, and Settings → General had no language row — only *Language and typing*'s
+  English, and Settings → General had no language row — only the *Typing* group's
   two Enter-key rows. The stored server language is `en` too, so an unset choice no
   longer falls back to the browser.
 - `atheniq.institute` answers `evo-20261207` with its build stamp (165/165 tests,
@@ -177,7 +177,9 @@ decision.
   `src/lib/language-preference.ts` answers `en` for every page, so a saved choice or a German browser
   still draws the Institution and Company screens from the English source. Presence reports `en` too.
   Setting the constant to `false` restores the upstream behaviour, and the two startup tests in
-  `language-preference.test.ts` document that this build starts in English.
+  `language-preference.test.ts` document that this build starts in English. The group headings say
+  *Typing* (and *Notifications* in Simple) rather than naming a language there is none to pick, and
+  `src/lib/english-only.test.ts` pins the switch so CI names the build whose behaviour changed.
 
 - OpenMaus does not store the registrar password or the Open edX session; the LMS
   is read through its public catalog endpoint only.

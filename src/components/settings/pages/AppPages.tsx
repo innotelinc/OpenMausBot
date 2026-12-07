@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { productName } from "@/lib/brand";
+import { ENGLISH_ONLY } from "@/lib/english-only";
 import { FEEDBACK_URL, HELP_CENTER_URL, desktopAppVersion, openExternalLink } from "@/lib/app-links";
 import { t } from "@/lib/i18n";
 import { useStoreDispatch } from "@/state/store-select";
@@ -59,9 +60,10 @@ export function AppPage() {
         </SettingsRows>
       </SettingsGroup>
     )}
-    {/* Simple keeps language and notifications here, since General is an Advanced page. */}
+    {/* Simple keeps language and notifications here, since General is an Advanced page; with no language row, the
+        heading stops naming one. */}
     {!ctx.advanced && (
-      <SettingsGroup label={t("settings.app.languageNotifications")} block="typing">
+      <SettingsGroup label={t(ENGLISH_ONLY ? "notifications.title" : "settings.app.languageNotifications")} block="typing">
         <SettingsRows selectWidth={208}>
           <LanguageRow simple />
           <NotificationRows simple />
@@ -131,7 +133,7 @@ function PlacesFromHere() {
 export function GeneralPage() {
   const { ctx, place, go } = useSettingsShell();
   return <>
-    <AdvancedPagePart anchor="typing"><SettingsGroup label={t("settings.simple.group.typing")} block="typing">
+    <AdvancedPagePart anchor="typing"><SettingsGroup label={t(ENGLISH_ONLY ? "settings.simple.group.typingOnly" : "settings.simple.group.typing")} block="typing">
       <SettingsRows selectWidth={208}>
         <LanguageRow simple />
         <SendKeyRow simple />

@@ -7443,6 +7443,7 @@
   "settings.group.computers": "Devices",
   "settings.group.account": "Account",
   "settings.simple.group.typing": "Language and typing",
+  "settings.simple.group.typingOnly": "Typing",
   "settings.simple.advanced": "Advanced",
   "settings.simple.advancedMode": "Show every control, including tools for builders. Nothing is deleted either way.",
   "settings.simple.account.edit": "Edit",
