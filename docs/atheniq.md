@@ -167,8 +167,11 @@ decision.
 ## Boundaries
 
 - This install is English only. `src/lib/english-only.ts` (`ENGLISH_ONLY = true`, the same shape as
-  `simple-only.ts`) removes the language row from Settings, and the stored server language is `en`, so
-  the Institution and Company screens are never drawn from another pack.
+  `simple-only.ts`) removes the language row from Settings, and `pageLanguage` in
+  `src/lib/language-preference.ts` answers `en` for every page, so a saved choice or a German browser
+  still draws the Institution and Company screens from the English source. Presence reports `en` too.
+  Setting the constant to `false` restores the upstream behaviour, and the two startup tests in
+  `language-preference.test.ts` document that this build starts in English.
 
 - OpenMaus does not store the registrar password or the Open edX session; the LMS
   is read through its public catalog endpoint only.

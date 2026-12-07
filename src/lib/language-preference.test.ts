@@ -71,21 +71,21 @@ describe("app language preference", () => {
     expect(preference.languageChoice()).toBe("de");
   });
 
-  it("starts the pairing and sign-in pages in the saved language, not the browser's", async () => {
+  // This build is English only (src/lib/english-only.ts): the pages before the app draw in English too, whatever a
+  // device saved or the browser asks for. With the constant off these two read from `effectiveLanguage` as before.
+  it("starts the pairing and sign-in pages in English, not the saved language", async () => {
     local.setItem("omb-language", "pt-br");
     const preference = await import("./language-preference");
-    expect(preference.startupLocaleTag("en-US")).toBe("pt-br");
-    const { loadLocale, setLocale, t } = await import("./i18n");
-    expect(await loadLocale(preference.startupLocaleTag("en-US"))).toBe("pt-br");
-    expect(t("pair.signIn")).toBe("Entrar");
-    setLocale("en");
+    expect(preference.startupLocaleTag("en-US")).toBe("en");
+    const { loadLocale } = await import("./i18n");
+    expect(await loadLocale(preference.startupLocaleTag("en-US"))).toBe("en");
   });
 
-  it("starts in the browser's language until this device picks one", async () => {
+  it("starts in English rather than the browser's language", async () => {
     const preference = await import("./language-preference");
-    expect(preference.startupLocaleTag("de-DE")).toBe("de-DE");
+    expect(preference.startupLocaleTag("de-DE")).toBe("en");
     preference.setLanguageChoice("");
-    expect(preference.startupLocaleTag("de-DE")).toBe("de-DE");
+    expect(preference.startupLocaleTag("de-DE")).toBe("en");
   });
 
   it("keeps an explicit follow-the-system choice over the server's language", async () => {
